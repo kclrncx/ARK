@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Star Defender Study Notes</title>
+  <link rel="stylesheet" href="star-defender-study-guide.css">
+</head>
+<body>
+<header>
+  <h1>Star Defender Study Notes</h1>
+  <p>Simple explanations of the game features, the data structures, and the code that connects them.</p>
+</header>
+<nav>
+  <a href="#features">Features</a>
+  <a href="#structures">Data structures</a>
+  <a href="#complexity">Time complexity</a>
+  <a href="#defense">Practice answers</a>
+</nav>
+<main>
+  <section id="features">
+    <h2>1. Game features and code</h2>
+    <p>The code boxes are short excerpts from the project. They show the main idea for each feature, not every line needed to build the whole game. Use the linked source file to review the complete function.</p>
+
+    <article>
+      <h3>1.1 Menus, settings, and difficulty</h3>
+      <p>The menu can start or quit the game, choose among Easy, Normal, Hard, and Nightmare, select a bullet skill, and buy skill upgrades with coins. Settings can switch movement between WASD and arrow keys. Escape pauses the game; the pause menu can resume, return home, open settings, restart, or quit.</p>
+      <details><summary>Show code excerpt</summary>
+<pre><code>if (IsKeyPressed(KEY_LEFT)) game.mode = (GameMode)((game.mode + 3) % 4);
+if (IsKeyPressed(KEY_RIGHT)) game.mode = (GameMode)((game.mode + 1) % 4);
+
+if (IsKeyPressed(KEY_U) &amp;&amp; game.storedCoins &gt;= upgradeCost) {
+    game.storedCoins -= upgradeCost;
+    game.skillLevels[skillIndex]++;
+    gameSystemSaveStorage(&amp;game);
+}</code></pre>
+        <p class="source">Source: <code>StarShooterGame.c</code></p>
+      </details>
+    </article>
+
+    <article>
+      <h3>1.2 Resizable window and player movement</h3>
+      <p>The window is resizable with a minimum size of 320 by 240 pixels. The player’s position is scaled when the window changes size. Movement uses WASD or arrow keys, diagonal movement is normalized, and the player is clamped inside the screen.</p>
+      <details><summary>Show code excerpt</summary>
+<pre><code>SetConfigFlags(FLAG_WINDOW_RESIZABLE);
+SetWindowMinSize(320, 240);
+
+/* Keep the same relative position after a resize. */
+playerX *= (float)screenWidth / previousWidth;
+playerY *= (float)screenHeight / previousHeight;
+
+Vector2 movement = Vector2Normalize((Vector2){moveX, moveY});
+playerX += movement.x * playerSpeed * deltaTime;
+playerY += movement.y * playerSpeed * deltaTime;
+
+playerX = Clamp(playerX, playerRadius, screenWidth - playerRadius);</code></pre>
+        <p class="source">Source: <code>StarShooterGame.c</code></p>
+      </details>
+    </article>
+
+    <article>
+      <h3>1.3 Continuous shooting and spread shot</h3>
+      <p>Holding Space, Z, or the left mouse button fires on a timer. Rapid Fire shortens the interval. Spread Shot creates three bullets with different horizontal velocities.</p>
+      <details><summary>Show code excerpt</summary>
+<pre><code>bool firing = IsKeyDown(KEY_SPACE) || IsKeyDown(KEY_Z) ||
+              IsMouseButtonDown(MOUSE_BUTTON_LEFT);
+
+float fireInterval = game.rapidFireTimer &gt; 0.0f
+    ? PLAYER_FIRE_INTERVAL * 0.55f : PLAYER_FIRE_INTERVAL;
+
+if (shootTimer &gt;= fireInterval) {
+    if (game.spreadShotTimer &gt; 0.0f)
+        fireSpreadShot(playerX, playerY, playerRadius,
+                       activeSkill, skillLevel, piercing);
+    else
+        fireBullet(playerX, playerY, playerRadius,
+                   activeSkill, skillLevel, piercing);
+    shootTimer = 0.0f;
+}</code></pre>
+        <p class="source">Source: firing logic in <code>StarShooterGame.c</code>; bullet creation in <code>bulletManager.c</code>.</p>
+      </details>
+    </article>
+
+    <article>
+      <h3>1.4 Player bullet linked list</h3>
+      <p>Each bullet is a node containing position, velocity, skill and hit information, plus a <code>next</code> pointer. A new node is inserted at the front of the list.</p>
+      <details><summary>Show code excerpt</summary>
+<pre><code>Bullet *bullet = malloc(sizeof *bullet);
+if (bullet == NULL) return;
+
+bullet-&gt;x = x;
+bullet-&gt;y = y;
+bullet-&gt;velocityX = velocityX;
+bullet-&gt;velocityY = velocityY;
+bullet-&gt;lastHitTarget = NULL;
+bullet-&gt;skill = skill;
+bullet-&gt;skillLevel = skillLevel;
+bullet-&gt;hasLastHit = false;
+bullet-&gt;hitsRemaining = piercing ? 3 : 1;
+if (skill == SKILL_STATIC) bullet-&gt;hitsRemaining = 2 + skillLevel;
+if (skill == SKILL_RICOCHET) bullet-&gt;hitsRemaining = 3 + skillLevel;
+
+bullet-&gt;next = bullets;
+bullets = bullet;</code></pre>
+        <p class="source">Source: <code>src/bulletManager/bulletManager.c</code></p>
+      </details>
+    </article>
+
+    <article>
+      <h3>1.5 Homing, Static, Ricochet, and Piercing bullets</h3>
+      <p>The player selects Homing, Static, or Ricochet in the menu and presses Shift to activate the selected skill for a limited time. Homing bullets steer toward the nearest enemy. Static bullets have a larger collision radius and show a short effect. Ricochet bullets can target another enemy after a hit. Piercing and skill levels can let a bullet hit more than one target.</p>
+      <p><strong>Be exact in the presentation:</strong> Static does not jump from enemy to enemy in this version; its code enlarges the collision radius.</p>
+      <details><summary>Show code excerpt</summary>
+<pre><code>if (bullet-&gt;skill == SKILL_HOMING ||
+    (bullet-&gt;skill == SKILL_RICOCHET &amp;&amp; bullet-&gt;hasLastHit)) {
+    steerBulletToNearestEnemy(bullet, BULLET_SPEED);
+}
+
+if (bullet-&gt;skill == SKILL_STATIC) {
+    hitRadius += STATIC_CHAIN_RADIUS + bullet-&gt;skillLevel * 12.0f;
+}</code></pre>
+        <p class="source">Source: <code>src/bulletManager/bulletManager.c</code></p>
+      </details>
+    </article>
+
+    <article>
+      <h3>1.6 Enemy types, health, and movement</h3>
+      <p>Basic, Fast, and Zigzag enemies have different size, speed, health, and score values. Movement is selected separately: enemies descend to a hover position, sway, pass across the screen, or return to the central formation. The Zigzag name is a type label; the current code does not give that type a unique zigzag movement pattern.</p>
+      <details><summary>Show code excerpt</summary>
+<pre><code>switch (type) {
+    case ENEMY_FAST:
+        enemy-&gt;speed = 220.0f;
+        enemy-&gt;health = 1;
+        enemy-&gt;points = 20;
+        break;
+    case ENEMY_ZIGZAG:
+        enemy-&gt;speed = 140.0f;
+        enemy-&gt;health = 2;
+        enemy-&gt;points = 15;
+        break;
+    default:
+        enemy-&gt;speed = 100.0f;
+        enemy-&gt;health = 1;
+        enemy-&gt;points = 5;
+}</code></pre>
+        <p class="source">Source: <code>src/enemyManager/enemyBehavior.c</code></p>
+      </details>
+    </article>
+
+    <article>
+      <h3>1.7 Enemy projectiles and boss attacks</h3>
+      <p>Hovering enemies fire projectiles aimed toward the player's current position. Enemy projectiles are linked-list nodes. Four boss types are supported: Scout, Brute, Warden, and Final. Boss health and firing behavior scale with level and difficulty.</p>
+      <p>The projectile list has a limit of 24 active projectiles.</p>
+      <details><summary>Show code excerpt</summary>
+<pre><code>Vector2 direction = Vector2Normalize(
+    (Vector2){playerX - x, playerY - y}
+);
+projectile-&gt;velocityX = direction.x * projectileSpeed;
+projectile-&gt;velocityY = direction.y * projectileSpeed;
+
+projectile-&gt;next = enemyProjectiles;
+enemyProjectiles = projectile;</code></pre>
+<pre><code>EnemyType type = level == GAME_MAX_LEVEL ? ENEMY_BOSS_FINAL
+    : (EnemyType)(ENEMY_BOSS_SCOUT + ((level / 5) % 3));</code></pre>
+        <p class="source">Source: <code>src/enemyManager/enemyBehavior.c</code></p>
+      </details>
+    </article>
+
+    <article>
+      <h3>1.8 Collisions, enemy health, score, and kills</h3>
+      <p>The enemy manager checks whether a player bullet overlaps an enemy. A hit reduces enemy health. When health reaches zero, the game awards points, increments the kill count, unlinks the enemy from its list, and frees its node.</p>
+      <details><summary>Show code excerpt</summary>
+<pre><code>enemy-&gt;health--;
+
+if (enemy-&gt;health &lt;= 0) {
+    *score += enemy-&gt;points;
+    (*enemiesKilled)++;
+    *enemyLink = enemy-&gt;next;
+    free(enemy);
+    continue;
+}</code></pre>
+        <p class="source">Source: <code>src/enemyManager/enemyBehavior.c</code></p>
+      </details>
+    </article>
+
+    <article>
+      <h3>1.9 Player lives, damage cooldown, and game over</h3>
+      <p>The player starts with three lives. Enemy contact or an enemy projectile can cause a hit. A damage cooldown prevents repeated life loss every frame. A shield absorbs a hit; when lives reach zero, the game enters the Game Over state.</p>
+      <details><summary>Show code excerpt</summary>
+<pre><code>if (playerWasHit &amp;&amp; game-&gt;damageCooldown &lt;= 0.0f) {
+    if (game-&gt;shieldTimer &gt; 0.0f) {
+        game-&gt;shieldTimer = 0.0f;
+        game-&gt;damageCooldown = PLAYER_HIT_COOLDOWN;
+        game-&gt;hitEffectTimer = 0.25f;
+    } else {
+        game-&gt;lives--;
+        game-&gt;damageCooldown = PLAYER_HIT_COOLDOWN;
+        game-&gt;hitEffectTimer = 0.35f;
+    }
+
+    if (game-&gt;lives &lt;= 0) {
+        game-&gt;lives = 0;
+        game-&gt;phase = GAME_OVER;
+    }
+}</code></pre>
+        <p class="source">Source: <code>src/gameSystem/gameSystem.c</code></p>
+      </details>
+    </article>
+
+    <article>
+      <h3>1.10 Levels, difficulty, bosses, and rewards</h3>
+      <p>The game has four difficulties and a maximum of 50 levels. Difficulty and level affect the number of enemies and spawn interval. Ordinary levels use a score target; scheduled boss levels spawn a boss, and the boss must be defeated before that level clears. Clearing a level adds score and coins.</p>
+      <details><summary>Show code excerpt</summary>
+<pre><code>game-&gt;enemiesToSpawn = STARTING_ENEMIES + difficulty * 2
+                    + (game-&gt;level - 1) * 2;
+game-&gt;scoreThreshold = game-&gt;score + 75
+                     + (game-&gt;level - 1) * 25;
+
+if (level == GAME_MAX_LEVEL) return true;
+if (mode != MODE_NIGHTMARE) return level % 5 == 0;</code></pre>
+<pre><code>game-&gt;score += game-&gt;level * 100;
+game-&gt;coins += game-&gt;level * 2;
+game-&gt;storedCoins += game-&gt;level * 2;</code></pre>
+        <p class="source">Source: <code>src/gameSystem/gameSystem.c</code></p>
+      </details>
+    </article>
+
+    <article>
+      <h3>1.11 Coins, healing, life upgrades, and power-ups</h3>
+      <p>Enemy drops can include coins, healing, life upgrades, Rapid Fire, Spread Shot, Piercing, and Shield. Collected drops update the related score, lives, or timer. Drops are stored in an array of 128 slots, not a linked list.</p>
+      <details><summary>Show code excerpt</summary>
+<pre><code>if (drop-&gt;type == DROP_COIN) {
+    (*coinsCollected)++;
+} else if (drop-&gt;type == DROP_HEAL) {
+    *lives += drop-&gt;amount;
+    if (*lives &gt; *maxLives) *lives = *maxLives;
+} else if (drop-&gt;type == DROP_RAPID_FIRE) {
+    *rapidFireTimer = 8.0f;
+}
+drop-&gt;active = false;</code></pre>
+        <p class="source">Source: <code>src/enemyManager/enemyBehavior.c</code></p>
+      </details>
+    </article>
+
+    <article>
+      <h3>1.12 Skill upgrades and saved data</h3>
+      <p>Players spend stored coins to upgrade Homing, Static, or Ricochet up to level 3. The save file stores the coin total and the three skill levels. High score is kept only for the current session and is not saved.</p>
+      <details><summary>Show code excerpt</summary>
+<pre><code>fprintf(file, "%d %d %d %d\n", game-&gt;storedCoins,
+        game-&gt;skillLevels[0], game-&gt;skillLevels[1],
+        game-&gt;skillLevels[2]);</code></pre>
+        <p class="source">Source: <code>src/gameSystem/gameSystem.c</code></p>
+      </details>
+    </article>
+
+    <article>
+      <h3>1.13 HUD, game screens, graphics, and audio</h3>
+      <p>The HUD shows level, lives, score, kills, coins, high score, skill status, and active power-ups. The game has menu, paused, level-clear, game-over, and game-complete screens. It draws sprites or fallback shapes, health bars, hit/shield effects, a background image, and animated stars. Background music and firing sound play when their files are available.</p>
+      <details><summary>Show code excerpt</summary>
+<pre><code>drawBackgroundImage(backgroundImage, hasBackgroundImage,
+                    screenWidth, screenHeight, gameplayView);
+drawAnimatedStars(screenWidth, screenHeight);
+drawBullets();
+drawEnemies();
+drawCoins();
+gameSystemDrawHUD(&amp;game);</code></pre>
+<pre><code>if (hasBackgroundMusic) UpdateMusicStream(backgroundMusic);
+if (hasBulletSfx) PlaySound(bulletSfx);</code></pre>
+        <p class="source">Source: <code>StarShooterGame.c</code> and <code>src/gameSystem/gameSystem.c</code></p>
+      </details>
+    </article>
+  </section>
+
+  <section id="structures">
+    <h2>2. Data structures used</h2>
+    <article>
+      <h3>2.1 Three singly linked lists</h3>
+      <p>A linked-list node stores one game object and a pointer called <code>next</code> to the following node. Each list has a head pointer. The game uses separate lists for player bullets, enemies, and enemy projectiles.</p>
+<pre><code>typedef struct Bullet {
+    float x;
+    float y;
+    float velocityX;
+    float velocityY;
+    struct Bullet *next;
+} Bullet;
+
+static Bullet *bullets = NULL;</code></pre>
+      <p>This is a simplified example. The actual Bullet struct also stores skill, hit count, and target information. Enemy and projectile nodes store their own fields and their own <code>next</code> pointer.</p>
+      <p><strong>List picture:</strong> <code>head → node → node → NULL</code>. NULL means there is no next node. A NULL head means the list is empty.</p>
+    </article>
+    <article>
+      <h3>2.2 How insert, traverse, and remove work</h3>
+      <p>Head insertion is constant time. Traversal follows each node's <code>next</code> field. When removing during traversal, the code updates the pointer that points to the current node, then frees it.</p>
+<pre><code>/* Insert at the front: O(1). */
+newNode-&gt;next = head;
+head = newNode;
+
+/* updateBullets: remove the current bullet. */
+Bullet *bullet = *link;
+*link = bullet-&gt;next;
+free(bullet);</code></pre>
+      <p><code>Bullet **link</code> is a pointer to the pointer that must be changed. At the start it can refer to the head variable; later it can refer to a previous node's <code>next</code> field. This lets one removal pattern work for both the first node and later nodes.</p>
+    </article>
+    <article>
+      <h3>2.3 A fixed array for drops</h3>
+      <p>The game uses <code>Drop drops[128]</code>. It scans the array for an inactive slot when it creates a drop. This is simple and bounded, but at most 128 drops can be active.</p>
+    </article>
+    <article>
+      <h3>2.4 Structs and enums</h3>
+      <p><code>GameState</code> groups the current level, lives, score, difficulty, settings, timers, and progression values. <code>skillLevels[3]</code> stores the three skill levels. Enums represent named choices such as game phase, difficulty, enemy type, movement type, drop type, and bullet skill.</p>
+      <p>A struct describes one record; the linked list or array is the collection of records.</p>
+    </article>
+  </section>
+
+  <section id="complexity">
+    <h2>3. Time complexity cheat sheet</h2>
+    <table>
+      <thead><tr><th>Operation</th><th>Cost</th><th>Reason</th></tr></thead>
+      <tbody>
+        <tr><td>Insert one node at list head</td><td>O(1)</td><td>Update two pointers; no traversal.</td></tr>
+        <tr><td>Traverse n nodes</td><td>O(n)</td><td>Visit each node once.</td></tr>
+        <tr><td>Find one node by searching</td><td>O(n)</td><td>It may require checking every node.</td></tr>
+        <tr><td>Move all B bullets</td><td>O(B)</td><td>Visit each bullet once.</td></tr>
+        <tr><td>Homing search for each bullet</td><td>O(B × E)</td><td>Each of B bullets may scan E enemies.</td></tr>
+      </tbody>
+    </table>
+    <p>Use the letter O for Big O. It is the letter O, not the number zero.</p>
+  </section>
+
+  <section id="defense">
+    <h2>4. Short practice answers</h2>
+    <details><summary>Why did the game use linked lists?</summary><p>Bullets, enemies, and enemy projectiles are created and removed during play. A list can allocate a node when an object appears and free it when removed. Inserting at the head is O(1). Searching still requires traversal.</p></details>
+    <details><summary>Does a linked list have no limits?</summary><p>No. The list grows dynamically as memory allows, but this project deliberately caps enemy projectiles at 24. Drops use an array capped at 128.</p></details>
+    <details><summary>What does malloc do?</summary><p>It requests memory for a new node. The code checks for NULL in case allocation fails.</p></details>
+    <details><summary>Why free a node?</summary><p>To return its allocated memory when a bullet or enemy is removed, avoiding memory being held after the object is gone.</p></details>
+    <details><summary>What is const void *lastHitTarget?</summary><p>It stores the address identifying the last enemy hit. The bullet manager compares the address to avoid hitting that same target again; it does not read the enemy's fields through this pointer.</p></details>
+    <details><summary>What is saved after closing the game?</summary><p>Stored coins and the three skill levels are saved in a text file. High score is session-only.</p></details>
+    <details><summary>What should the team say about AI assistance?</summary><p>Describe honestly how AI was used and follow the instructor's rules. The team should understand, check, and take responsibility for the code it presents.</p></details>
+  </section>
+</main>
+<footer>
+  <p>Use this guide with the project source. The short excerpts explain key logic; open the named source file to study the complete function.</p>
+</footer>
+</body>
+</html>
