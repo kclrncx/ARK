@@ -179,3 +179,6 @@ form div.incorrect input{
 #error-message{
   color:#f06272;
 }
+#error-message.success{
+  color: #2e7d32;
+}

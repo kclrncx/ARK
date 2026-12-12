@@ -6,11 +6,12 @@
   <title>Signup</title>
   <link rel="stylesheet" href="style.css">
   <script type="text/javascript" src="validation.js" defer></script>
+  <script type="module" src="firebase-auth.js"></script>
 </head>
 <body>
   <div class="wrapper">
     <h1>Signup</h1>
-    <p id="error-message"></p>
+    <p id="error-message" role="status" aria-live="polite"></p>
     <form id="form">
       <div>
         <label for="firstname-input">
