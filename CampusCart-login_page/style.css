@@ -80,6 +80,50 @@ form input{
   background-color: var(--input-color);
   transition: 150ms ease;
 }
+.password-field input{
+  border-radius: 0;
+}
+.toggle-password{
+  flex-shrink: 0;
+  height: 50px;
+  margin-top: 0;
+  padding: 0 13px;
+  border: 2px solid var(--input-color);
+  border-left: none;
+  border-radius: 0 10px 10px 0;
+  background-color: var(--input-color);
+  color: var(--text-color);
+  font: inherit;
+  font-weight: 400;
+  text-transform: none;
+  cursor: pointer;
+  transition: 150ms ease;
+}
+.toggle-password svg{
+  display: block;
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.toggle-password .eye-slash{
+  display: none;
+}
+.toggle-password.is-visible .eye-slash{
+  display: block;
+}
+.toggle-password:hover,
+.toggle-password:focus{
+  background-color: var(--input-color);
+  border-color: var(--input-color);
+}
+.toggle-password:focus-visible{
+  outline: 2px solid var(--text-color);
+  outline-offset: 2px;
+}
 form input:hover{
   border-color: var(--accent-color);
 }

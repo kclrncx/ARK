@@ -70,6 +70,18 @@ function getLoginFormErrors(email, password){
 
 const allInputs = [firstname_input, email_input, password_input, repeat_password_input].filter(input => input != null)
 
+document.querySelectorAll('.toggle-password').forEach(button => {
+  button.addEventListener('click', () => {
+    const input = button.previousElementSibling
+    const isVisible = input.type === 'text'
+
+    input.type = isVisible ? 'password' : 'text'
+    button.classList.toggle('is-visible', !isVisible)
+    button.setAttribute('aria-label', `${isVisible ? 'Show' : 'Hide'} ${input.name === 'repeat-password' ? 'repeated password' : 'password'}`)
+    button.setAttribute('aria-pressed', String(!isVisible))
+  })
+})
+
 allInputs.forEach(input => {
   input.addEventListener('input', () => {
     if(input.parentElement.classList.contains('incorrect')){
