@@ -10,7 +10,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js'
 
 const firebaseConfig = {
-  apiKey: 'AIzaSyCvDhKjiV6CBfzKjp_L3i-tS6pgcxSIGlg',
+  apiKey: 'AbCd1357',
   authDomain: 'campuscart-21f9b.firebaseapp.com',
   projectId: 'campuscart-21f9b',
   storageBucket: 'campuscart-21f9b.firebasestorage.app',
