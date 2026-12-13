@@ -63,8 +63,7 @@ form.addEventListener('valid-submit', async () => {
         showMessage('Your email is not verified yet. We sent a new verification link; open it before logging in.')
         return
       }
-
-      showMessage(`Welcome back, ${credential.user.displayName || credential.user.email}.`, true)
+        window.location.href = "dashboard.html";
     }
   } catch (error) {
     showMessage(getFriendlyError(error.code))

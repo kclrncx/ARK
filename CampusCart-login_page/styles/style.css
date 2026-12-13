@@ -1,9 +1,9 @@
 @import url('https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap');
 :root{
-  --accent-color: #8672FF;
-  --base-color: white;
-  --text-color: #2E2B41;
-  --input-color: #F3F0FF;
+  --accent-color: rgb(242, 103, 16);
+  --base-color: rgb(214, 156, 119);
+  --text-color: rgb(137, 62, 15);
+  --input-color: rgb(232, 195, 171);
 }
 *{
   margin: 0;
@@ -17,8 +17,9 @@ html{
 }
 body{
   min-height: 100vh;
-  background-image: url(background.jpg);
-  background-size: cover;
+  background-image: url(../assets/kells.jpg);
+  background-size: 900px;
+  background-repeat: no-repeat;
   background-position: right;
   overflow: hidden;
 }
@@ -79,6 +80,13 @@ form input{
   border-left: none;
   background-color: var(--input-color);
   transition: 150ms ease;
+}
+form input:-webkit-autofill,
+form input:-webkit-autofill:hover,
+form input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--text-color);
+  -webkit-box-shadow: 0 0 0 1000px var(--input-color) inset;
+  transition: background-color 9999s ease-out 0s;
 }
 .password-field input{
   border-radius: 0;
